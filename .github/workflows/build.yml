@@ -1,0 +1,87 @@
+name: Build Groestlcoin images
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+      - main
+      - develop
+  pull_request:
+
+jobs:
+  build:
+    name: ${{ matrix.network }} / ${{ matrix.device }}
+    runs-on: ubuntu-26.04
+    container:
+      image: ghcr.io/ledgerhq/ledger-app-builder/ledger-app-builder-lite:latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - coin: groestlcoin
+            network: mainnet
+            device: nanox
+            target: nanox
+          - coin: groestlcoin
+            network: mainnet
+            device: nanosplus
+            target: nanos2
+          - coin: groestlcoin
+            network: mainnet
+            device: stax
+            target: stax
+          - coin: groestlcoin
+            network: mainnet
+            device: flex
+            target: flex
+          - coin: groestlcoin
+            network: mainnet
+            device: apex_p
+            target: apex_p
+          - coin: groestlcoin_testnet
+            network: testnet
+            device: nanox
+            target: nanox
+          - coin: groestlcoin_testnet
+            network: testnet
+            device: nanosplus
+            target: nanos2
+          - coin: groestlcoin_testnet
+            network: testnet
+            device: stax
+            target: stax
+          - coin: groestlcoin_testnet
+            network: testnet
+            device: flex
+            target: flex
+          - coin: groestlcoin_testnet
+            network: testnet
+            device: apex_p
+            target: apex_p
+    steps:
+      - name: Clone
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Build application
+        shell: bash
+        run: |
+          make clean TARGET="${{ matrix.target }}" COIN="${{ matrix.coin }}"
+          make -j"$(nproc)" TARGET="${{ matrix.target }}" COIN="${{ matrix.coin }}"
+
+      - name: Prepare images
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp bin/app.elf "dist/app-groestlcoin-${{ matrix.network }}-${{ matrix.device }}.elf"
+          cp bin/app.apdu "dist/app-groestlcoin-${{ matrix.network }}-${{ matrix.device }}.apdu"
+          cp bin/app.hex "dist/app-groestlcoin-${{ matrix.network }}-${{ matrix.device }}.hex"
+          cp bin/app.sha256 "dist/app-groestlcoin-${{ matrix.network }}-${{ matrix.device }}.sha256"
+
+      - name: Upload images
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-groestlcoin-${{ matrix.network }}-${{ matrix.device }}
+          path: dist/
