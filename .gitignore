@@ -2,6 +2,9 @@ bin
 debug
 dep
 obj
-src/glyphs.c
-src/glyphs.h
-
+*.pyc
+.idea
+.vscode
+build
+tests/snapshots-tmp
+main_nvram.bin
